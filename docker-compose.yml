@@ -1,0 +1,30 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: https://mirrors.aliyun.com/pypi/simple/
+    image: refund-check:latest
+    container_name: refund-check-web
+    restart: unless-stopped
+
+    # .env 只注入运行时环境，不打进镜像
+    env_file:
+      - .env
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+
+    # 容器内存上限 512M，另给 256M swap 余量，避免瞬时峰值被直接 OOM kill
+    mem_limit: 512m
+    memswap_limit: 768m
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

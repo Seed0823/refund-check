@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>退货退款订单事后筛查台</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fca5a5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+      --primary: #1d4ed8;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 24px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .container { max-width: 1440px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .topbar h1 { margin: 0; font-size: 22px; color: #0f172a; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-weight: 500;
+      word-break: break-word;
+    }
+    .alert-warn { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; }
+    .alert-danger { background: var(--danger-bg); border: 1px solid var(--danger-border); color: #991b1b; }
+    .alert-success { background: var(--success-bg); border: 1px solid #86efac; color: #166534; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .stat-danger { color: var(--danger); }
+    .stat-warn { color: var(--warn); }
+    .stat-primary { color: var(--primary); }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .form-inline {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    select, input[type="text"], input[type="file"] {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .btn {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-outline { background: #fff; border-color: #cbd5e1; color: #334155; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger-sm { background: #dc2626; color: #fff; padding: 4px 10px; font-size: 12px; }
+    .btn-gray-sm { background: #475569; color: #fff; padding: 4px 10px; font-size: 12px; }
+    .btn-link-sm { background: transparent; color: var(--muted); border: 1px solid #cbd5e1; padding: 3px 8px; font-size: 12px; }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1120px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #334155;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    /* 疑似异常整行醒目标红 */
+    tr.row-anomaly {
+      background-color: var(--danger-bg);
+    }
+    tr.row-anomaly td:first-child {
+      border-left: 4px solid var(--danger);
+    }
+    /* 低优提醒/同城跨区柔和提示 */
+    tr.row-reminder {
+      background-color: var(--warn-bg);
+    }
+    tr.row-reminder td:first-child {
+      border-left: 4px solid #f59e0b;
+    }
+    tr.row-fast {
+      background-color: #f5f3ff;
+    }
+    tr.row-unverifiable {
+      background-color: #f8fafc;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12.5px;
+      word-break: break-all;
+    }
+    .goods-title {
+      max-width: 260px;
+      color: #334155;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin: 2px 4px 2px 0;
+    }
+    .badge-anomaly { background: #dc2626; color: #fff; }
+    .badge-reminder { background: #f59e0b; color: #fff; }
+    .badge-fast { background: #6d28d9; color: #fff; }
+    .badge-unv { background: #64748b; color: #fff; }
+    .badge-ok { background: #e2e8f0; color: #334155; }
+
+    .rev-pending { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .rev-confirmed { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .rev-false { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+
+    .note-text { color: #475569; font-size: 12px; margin-top: 4px; word-break: break-word; }
+    details summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+    .trace-list {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      font-size: 12px;
+      color: #334155;
+      max-width: 420px;
+    }
+    .review-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 220px;
+    }
+    .review-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .empty-box {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* 移动端专属适配：仅在屏幕宽度小于 768px 时生效，桌面端（1024px+）完全保持原样 */
+    @media (max-width: 767.98px) {
+      html, body {
+        overflow-x: hidden;
+      }
+      body {
+        padding: 12px 12px 36px;
+      }
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .topbar h1 {
+        font-size: 19px;
+      }
+      .topbar-actions {
+        width: 100%;
+        display: flex;
+        gap: 8px;
+      }
+      .topbar-actions > a,
+      .topbar-actions > form {
+        flex: 1;
+        display: flex;
+      }
+      .topbar-actions .btn {
+        width: 100%;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      /* 1. 顶部统计卡：严格一行 2 个，防溢出与重叠 */
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .stat-card {
+        padding: 10px 12px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .stat-label {
+        font-size: 12px;
+        line-height: 1.35;
+        word-break: break-word;
+      }
+      .stat-val {
+        font-size: 20px;
+        line-height: 1.25;
+        word-break: break-word;
+      }
+
+      /* 2. 上传区与筛选区：纵向堆叠，输入框与按钮全宽且高度 >= 42px */
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px;
+        gap: 12px;
+      }
+      .toolbar .form-inline {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        gap: 8px;
+      }
+      .toolbar .filter-form {
+        padding-top: 12px;
+        border-top: 1px solid #e2e8f0;
+      }
+      .toolbar select,
+      .toolbar input[type="file"],
+      .toolbar input[type="text"] {
+        width: 100%;
+        min-height: 42px;
+        font-size: 16px;
+      }
+      .toolbar .checkbox-label {
+        min-height: 40px;
+        padding: 4px 2px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .toolbar .checkbox-label input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+      }
+      .toolbar .btn {
+        width: 100%;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+      }
+
+      /* 3. 订单列表：一单一卡卡片式布局，告别横向挤爆与微信侧滑冲突 */
+      .table-wrap {
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        overflow: visible;
+      }
+      table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+      }
+      thead {
+        display: none;
+      }
+      tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+      }
+      tbody tr {
+        display: block;
+        width: 100%;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+      }
+      tbody tr.row-anomaly {
+        background-color: var(--danger-bg);
+        border-color: var(--danger-border);
+        border-left: 5px solid var(--danger);
+      }
+      tbody tr.row-reminder {
+        background-color: var(--warn-bg);
+        border-color: var(--warn-border);
+        border-left: 5px solid #f59e0b;
+      }
+      tbody tr.row-fast {
+        background-color: #f5f3ff;
+        border-color: #ddd6fe;
+        border-left: 5px solid #6d28d9;
+      }
+      tbody tr.row-unverifiable {
+        background-color: #f8fafc;
+        border-left: 5px solid #64748b;
+      }
+      tbody tr.row-anomaly td:first-child,
+      tbody tr.row-reminder td:first-child {
+        border-left: none;
+      }
+      tbody td {
+        display: block;
+        width: 100%;
+        padding: 8px 0;
+        border-bottom: 1px dashed #e2e8f0;
+      }
+      tbody td:first-child {
+        padding-top: 0;
+      }
+      tbody td:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+      tbody td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .goods-title,
+      .trace-list {
+        max-width: 100%;
+        word-break: break-word;
+      }
+      .review-form {
+        min-width: 0;
+        width: 100%;
+        gap: 8px;
+      }
+      .review-form input[type="text"] {
+        width: 100%;
+        min-height: 42px;
+        font-size: 16px;
+        padding: 8px 10px;
+      }
+      .review-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+      }
+      .review-actions .btn {
+        width: 100%;
+        min-height: 42px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>退货退款订单事后筛查台</h1>
+        <div class="subtitle">
+          配置退货城市：<strong>{{ return_cities_str }}</strong> ｜ 仅做物流轨迹筛查与原始留证，人工复核确认后请自行前往平台申诉
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-success" href="/export">下载筛查清单 Excel</a>
+        {% if not auth_unconfigured %}
+        <form action="/logout" method="post" style="margin:0;">
+          <button type="submit" class="btn btn-outline">退出登录</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if auth_unconfigured %}
+    <div class="alert alert-warn">
+      【安全提醒】当前 <code>.env</code> 未设置 <code>APP_PASSWORD</code>，仅限本机调试使用；部署到公网服务器前务必配置强密码启用登录保护！
+    </div>
+    {% endif %}
+
+    {% if stats.cap_reached %}
+    <div class="alert alert-danger">
+      【额度熔断告警】今日物流接口调用已达上限（{{ stats.daily_used }} / {{ stats.daily_cap }}），超出部分已暂停外呼，请明日再执行补充筛查或调高 LOGISTICS_DAILY_CAP。
+    </div>
+    {% endif %}
+
+    {% if msg %}
+    <div class="alert alert-success">{{ msg }}</div>
+    {% endif %}
+
+    {% if err %}
+    <div class="alert alert-danger">{{ err }}</div>
+    {% endif %}
+
+    <!-- 统计概览 -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">库内退款总单数</div>
+        <div class="stat-val">{{ stats.total }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">疑似异常（标红高优）</div>
+        <div class="stat-val stat-danger">{{ stats.suspicious }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">低优提醒 / 同城跨区</div>
+        <div class="stat-val stat-warn">{{ stats.reminder }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">待人工核对单数</div>
+        <div class="stat-val stat-primary">{{ stats.pending_review }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">极速退款分组 / 无法核验</div>
+        <div class="stat-val">{{ stats.fast_refund }} / {{ stats.unverifiable }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">今日物流查询用量</div>
+        <div class="stat-val">{{ stats.daily_used }} <span style="font-size:13px;font-weight:400;color:#64748b;">/ {{ stats.daily_cap }}</span></div>
+      </div>
+    </div>
+
+    <!-- 上传与筛选工具栏 -->
+    <div class="toolbar">
+      <form class="form-inline upload-form" action="/upload" method="post" enctype="multipart/form-data">
+        <label for="upload-file" style="font-weight:600;">上传千牛退款表(.xlsx/.csv)：</label>
+        <input id="upload-file" type="file" name="file" accept=".xlsx,.csv" required />
+        <button type="submit" class="btn btn-primary">上传并自动筛查</button>
+      </form>
+
+      <form class="form-inline filter-form" action="/" method="get">
+        <label for="tag-select" style="font-weight:600;">按标签筛选：</label>
+        <select id="tag-select" name="tag">
+          <option value="" {% if not current_tag %}selected{% endif %}>全部订单</option>
+          {% for opt in tag_options %}
+          <option value="{{ opt.code }}" {% if current_tag == opt.code %}selected{% endif %}>{{ opt.label }}</option>
+          {% endfor %}
+          <option value="__FAST_REFUND__" {% if current_tag == "__FAST_REFUND__" %}selected{% endif %}>分组：极速退款单独分组</option>
+          <option value="__UNVERIFIABLE__" {% if current_tag == "__UNVERIFIABLE__" %}selected{% endif %}>状态：无法核验 / 查询失败待重试</option>
+        </select>
+
+        <label class="checkbox-label">
+          <input type="checkbox" name="only_pending" value="1" {% if only_pending %}checked{% endif %} />
+          只看待核对
+        </label>
+
+        <button type="submit" class="btn btn-outline">应用筛选</button>
+        {% if current_tag or only_pending %}
+        <a href="/" class="btn btn-link-sm">重置</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <!-- 订单列表 -->
+    <div class="table-wrap">
+      {% if orders %}
+      <table>
+        <thead>
+          <tr>
+            <th>退款编号 / 订单编号</th>
+            <th>买家 / 商品 / 退款金额</th>
+            <th>退货物流与签收信息</th>
+            <th>筛查标签与留证说明</th>
+            <th>当前复核状态</th>
+            <th>人工复核操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in orders %}
+          <tr class="{{ row.row_class }}">
+            <td class="mono" data-label="退款编号 / 订单编号">
+              <div><strong>退：</strong>{{ row.refund_id }}</div>
+              <div style="color:#475569;"><strong>订：</strong>{{ row.tid }}</div>
+              {% if row.created %}
+              <div class="note-text">申请：{{ row.created }}</div>
+              {% endif %}
+            </td>
+
+            <td data-label="买家 / 商品 / 退款金额">
+              <div><strong>{{ row.buyer_nick or '-' }}</strong> · <span style="color:#b91c1c;font-weight:700;">¥{{ row.refund_fee }}</span></div>
+              <div class="goods-title">{{ row.title or '-' }}</div>
+              <div class="note-text">退款状态：{{ row.status or '-' }} ｜ 是否退货：{{ row.has_good_return or '-' }}</div>
+            </td>
+
+            <td data-label="退货物流与签收信息">
+              {% if row.sid %}
+              <div><strong>{{ row.company_name or '未填公司' }}</strong></div>
+              <div class="mono">{{ row.sid }}</div>
+              {% if row.sid_filled_at %}
+              <div class="note-text">填单：{{ row.sid_filled_at }}</div>
+              {% endif %}
+              {% if row.signed_city or row.signed_district %}
+              <div class="note-text">解析签收地：<strong>{{ row.signed_city }}{{ row.signed_district }}</strong></div>
+              {% endif %}
+              {% else %}
+              <span style="color:#94a3b8;">无退货物流单号</span>
+              {% endif %}
+            </td>
+
+            <td data-label="筛查标签与留证说明">
+              {% if row.is_fast_refund %}
+                <span class="badge badge-fast">极速退款单独分组</span>
+              {% endif %}
+
+              {% if row.tag_badges %}
+                {% for b in row.tag_badges %}
+                  <span class="badge {% if b.is_anomaly %}badge-anomaly{% else %}badge-reminder{% endif %}">{{ b.label }}</span>
+                {% endfor %}
+              {% elif row.is_unverifiable %}
+                <span class="badge badge-unv">{{ row.trace_status }}</span>
+              {% elif row.trace_status == "SKIPPED" %}
+                <span class="badge badge-ok">跳过核验</span>
+              {% elif not row.is_fast_refund %}
+                <span class="badge badge-ok">核验正常</span>
+              {% endif %}
+
+              {% if row.verify_note %}
+              <div class="note-text">{{ row.verify_note }}</div>
+              {% endif %}
+
+              {% if row.trace_preview %}
+              <details>
+                <summary>展开留证轨迹（{{ row.trace_preview | length }}条）</summary>
+                <ul class="trace-list">
+                  {% for line in row.trace_preview %}
+                  <li>{{ line }}</li>
+                  {% endfor %}
+                </ul>
+              </details>
+              {% endif %}
+            </td>
+
+            <td data-label="当前复核状态">
+              {% if row.review_status == "确认异常" %}
+                <span class="badge rev-confirmed">确认异常</span>
+              {% elif row.review_status == "误判" %}
+                <span class="badge rev-false">误判</span>
+              {% else %}
+                <span class="badge rev-pending">待核对</span>
+              {% endif %}
+
+              {% if row.review_note %}
+              <div class="note-text">备注：{{ row.review_note }}</div>
+              {% endif %}
+            </td>
+
+            <td data-label="人工复核操作">
+              <form class="review-form" action="/review/{{ row.refund_id }}" method="post">
+                <input type="hidden" name="return_tag" value="{{ current_tag }}" />
+                <input type="hidden" name="return_only_pending" value="{{ '1' if only_pending else '' }}" />
+                <input
+                  type="text"
+                  name="review_note"
+                  value="{{ row.review_note }}"
+                  placeholder="复核备注（标误判必填原因）"
+                />
+                <div class="review-actions">
+                  <button type="submit" name="review_status" value="确认异常" class="btn btn-danger-sm">确认异常</button>
+                  <button
+                    type="submit"
+                    name="review_status"
+                    value="误判"
+                    class="btn btn-gray-sm"
+                    onclick="var f=this.form; if(!f.review_note.value.trim()){alert('标记为“误判”时请先在上方输入框填写误判原因！'); f.review_note.focus(); return false;}"
+                  >误判</button>
+                  {% if row.review_status != "待核对" %}
+                  <button type="submit" name="review_status" value="待核对" class="btn btn-link-sm">重置</button>
+                  {% endif %}
+                </div>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-box">
+        当前筛选条件下暂无退款单记录。可点击上方「上传并自动筛查」导入千牛导出的 <code>.xlsx</code> 或 <code>.csv</code> 表格。
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>

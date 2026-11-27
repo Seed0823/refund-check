@@ -1,0 +1,22 @@
+# 凭据绝不进镜像
+.env
+.env.*
+!.env.example
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.gitignore
+
+# 运行时数据/产物不进镜像（由 volume 挂载）
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/raw_*
+output/*
+!output/.gitkeep
+
+Dockerfile
+docker-compose.yml
+.dockerignore

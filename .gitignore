@@ -1,0 +1,18 @@
+# 环境变量与密钥（务必不要提交）
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+
+# 测试缓存
+.pytest_cache/
+
+# 本地数据库文件
+*.db
+*.db-journal
+*.db-wal
+
+# 本地数据与导出产物
+data/
+output/
